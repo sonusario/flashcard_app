@@ -84,6 +84,10 @@ button {
   white-space: nowrap;
 }
 button:hover:not(:disabled) { background: var(--button-hover); }
+/* The one main action on a screen. */
+button.primary { background: var(--accent); color: var(--panel); font-weight: 600; padding: 10px 12px; }
+button.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
+button.primary:disabled { background: var(--button); color: var(--disabled); }
 button:active:not(:disabled) { background: var(--button-active); }
 button:disabled { color: var(--disabled); cursor: default; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, tr:focus-visible {
@@ -2180,8 +2184,8 @@ function wireUpdateButtons(o) {
         const m = o.buildRe.exec(await res.text());
         if (m) { name = m[1]; newer = newer || m[1] !== o.build; }
       } else if (live && mine && live - mine > 1000) newer = true;
-      if (newer) { say((name ? `Build ${name}` : 'A newer version') + ' is ready. Reload to start using it.'); offer(true); }
-      else { say('Up to date' + (o.build ? ` · build ${o.build}` : live ? ` · published ${day(live)}` : '') + '.'); offer(false); }
+      if (newer) { say((name ? `Version ${name}` : 'A newer version') + ' is ready. Reload to start using it.'); offer(true); }
+      else { say('Up to date' + (o.build ? ` · version ${o.build}` : live ? ` · published ${day(live)}` : '') + '.'); offer(false); }
     } catch (e) {
       say("Couldn't reach the site. Try again when online.");
     }
@@ -2353,7 +2357,7 @@ const Screens = {};
 Screens.mainMenu = () => {
   const deckPicker = $('select', { 'aria-label': 'Cards from', onchange: updateForSelection });
   const countLabel = $('div', { class: 'muted' });
-  const reviewButton = $('button', { onclick: () => changeScreen('review') }, 'Review');
+  const reviewButton = $('button', { class: 'primary', onclick: () => changeScreen('review') }, 'Review');
   const timeLimit = $('input', {
     type: 'number', min: 0, max: 240, step: 1, value: AppState.review_minutes, 'aria-label': 'Time limit in minutes',
     onchange: () => {
@@ -2379,16 +2383,16 @@ Screens.mainMenu = () => {
       $('label', {}, 'Cards from'),
       deckPicker,
       countLabel,
-      $('div', { class: 'row equal' }, $('button', { onclick: () => changeScreen('cardBrowser') }, 'Browse Cards'), reviewButton),
+      reviewButton,
       $('div', { class: 'row time-row' }, $('span', { class: 'grow' }, 'Time limit (0 = none)'), timeLimit, $('span', {}, 'min')),
       $('div', { class: 'row time-row' }, $('span', { class: 'grow', title: 'How many cards each bucket of a review holds' }, 'Bucket size'), bucketSize, $('span', {}, 'cards')),
       $('hr'),
-      $('button', { onclick: onNewDeckPressed }, 'New Deck'),
-      $('button', { onclick: () => importInput.click() }, 'Import Anki Deck…'),
+      $('div', { class: 'row equal' }, $('button', { onclick: () => changeScreen('cardBrowser') }, 'Browse cards'), $('button', { onclick: onNewDeckPressed }, 'New deck')),
+      $('button', { onclick: () => importInput.click() }, 'Import Anki deck…'),
       $('div', { class: 'row equal' },
-        $('button', { onclick: onBackUpPressed, title: 'Download every card, deck, image and sound as one file' }, 'Back Up…'),
+        $('button', { onclick: onBackUpPressed, title: 'Download every card, deck, image and sound as one file' }, 'Back up…'),
         $('button', { onclick: () => restoreInput.click(), title: 'Replace everything with a backup file' }, 'Restore…')),
-      Storage.persistent ? null : $('div', { class: 'muted small' }, 'This browser does not allow saving here, so changes last only until the page is closed. Use Back Up to keep them.'),
+      Storage.persistent ? null : $('div', { class: 'muted small' }, 'This browser does not allow saving here, so changes last only until the page is closed. Use Back up to keep them.'),
       $('button', { class: 'link-button muted small', onclick: openAboutDialog }, 'About'),
       importInput, restoreInput));
 
@@ -2417,7 +2421,7 @@ Screens.mainMenu = () => {
 
   // Creates the deck, then opens it so that cards can be added straight away.
   async function onNewDeckPressed() {
-    const deckName = await promptDialog('New Deck', '', 'Create', 'Deck name');
+    const deckName = await promptDialog('New deck', '', 'Create', 'Deck name');
     if (!deckName) return;
     const existing = DataManager.findDeck(deckName);
     AppState.selected_deck_id = existing !== -1 ? existing : DataManager.createDeck(deckName);
